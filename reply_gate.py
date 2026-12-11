@@ -69,6 +69,8 @@ class FinalReplyGate:
                     except StopAsyncIteration:
                         break
                     if enabled and response.type == "message.completed":
+                        if response.status == "cancelled":
+                            continue
                         if response.status != "completed":
                             yield response
                             continue

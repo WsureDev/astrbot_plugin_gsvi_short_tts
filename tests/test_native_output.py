@@ -196,6 +196,11 @@ class NativeOutputTests(unittest.TestCase):
         runner.aborted = True
         self.assertEqual(asyncio.run(collect(runner)), [])
 
+    def test_cancelled_native_snapshot_does_not_replay_partial_text(self):
+        runner = Runner([snapshot("cancelled partial", status="cancelled")])
+        runner.aborted = True
+        self.assertEqual(asyncio.run(collect(runner)), [])
+
     def test_legacy_lane_remains_supported(self):
         middle = Response("llm_result", {"chain": Chain(["intermediate"])})
         result = asyncio.run(collect(Runner([middle])))
