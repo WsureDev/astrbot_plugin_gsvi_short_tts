@@ -58,6 +58,7 @@ class FinalReplyGate:
             if enabled:
                 self.requests[runner] = runner.req
             terminal_chain = None
+            terminal_message = None
             async with aclosing(original(runner)) as responses:
                 while True:
                     try:
@@ -67,6 +68,11 @@ class FinalReplyGate:
                             response = await anext(responses)
                     except StopAsyncIteration:
                         break
+                    if enabled and response.type == "message.completed":
+                        if response.status != "completed":
+                            yield response
+                            continue
+                        terminal_message = response
                     if (
                         response.type == "tool_call_result"
                         and response.data["chain"].type == "tool_direct_result"
@@ -83,6 +89,13 @@ class FinalReplyGate:
                         "streaming_delta",
                         "tool_call",
                         "tool_call_result",
+                        "text.delta",
+                        "reasoning.delta",
+                        "message.completed",
+                        "tool.started",
+                        "tool.progress",
+                        "tool.finished",
+                        "tool.rejected",
                     }:
                         continue
                     yield response
@@ -90,9 +103,19 @@ class FinalReplyGate:
                 return
             final = runner.get_final_llm_resp()
             if final is None:
-                if runner._state != AgentState.DONE or terminal_chain is None:
+                if runner._state != AgentState.DONE:
                     return
                 chain = terminal_chain
+                if chain is None and terminal_message is not None:
+                    from astrbot.core.agent.output import ReasoningOutput
+                    from astrbot.core.agent_output_content import chain_from_content
+
+                    chain = chain_from_content(
+                        tuple(
+                            part for part in terminal_message.content
+                            if not isinstance(part, ReasoningOutput)
+                        )
+                    )
             else:
                 if final.role != "assistant":
                     return

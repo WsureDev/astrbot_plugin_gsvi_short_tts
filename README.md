@@ -4,7 +4,7 @@
 
 ## 安装与设置
 
-在 AstrBot 插件页面通过仓库地址 `https://github.com/WsureDev/astrbot_plugin_gsvi_short_tts` 安装，也可以上传 ZIP，或将本目录放入 `AstrBot/data/plugins/astrbot_plugin_gsvi_short_tts/` 并重载。支持 AstrBot `>=4.28,<4.30`，复用其 aiohttp、Pydantic 等已有依赖。
+在 AstrBot 插件页面通过仓库地址 `https://github.com/WsureDev/astrbot_plugin_gsvi_short_tts` 安装，也可以上传 ZIP，或将本目录放入 `AstrBot/data/plugins/astrbot_plugin_gsvi_short_tts/` 并重载。支持 AstrBot `>=4.28`，复用其 aiohttp、Pydantic 等已有依赖。v1.4.2 已适配 4.30.4 的原生 Agent 输出事件，继续整段处理最终回复，并保留旧版输出通道。
 
 在插件配置中填写 AstrBot 能访问的 GSVI 服务地址，并设置全局初始化预设。默认预设为“花火、100 字、100%”，但所有新渠道仍为关闭状态。
 

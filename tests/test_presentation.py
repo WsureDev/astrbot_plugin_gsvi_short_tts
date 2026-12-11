@@ -119,6 +119,9 @@ class Event:
     def clear_result(self):
         self.result = None
 
+    def is_stopped(self):
+        return False
+
     def get_extra(self, key, default=None):
         return self.extra.get(key, default)
 
