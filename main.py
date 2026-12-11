@@ -53,6 +53,8 @@ class GsviShortTtsPlugin(Star):
     async def initialize(self) -> None:
         self.gate.install()
         self.outgoing.install()
+        if self.outgoing.native_origin.active:
+            logger.info("[GSVI TTS] 原生回复发送来源已绑定。")
         source = f"{self.client.base}/models/{self.settings.version}"
         cached = await self.get_kv_data("voice_choices", None)
         if cached is not None:

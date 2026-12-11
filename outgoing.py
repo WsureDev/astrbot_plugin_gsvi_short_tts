@@ -20,6 +20,7 @@ from astrbot.core.pipeline.respond.stage import RespondStage
 from astrbot.core.platform.message_session import MessageSession
 
 from .channels import Channel, resolve_channel, resolve_destination
+from .native_origin import NativeReplyOrigin
 from .origins import (
     CURRENT_ORIGIN,
     CURRENT_TOOL,
@@ -84,6 +85,7 @@ class OutgoingTts:
         self.context = context
         self.convert = convert
         self.enabled = enabled
+        self.native_origin = NativeReplyOrigin()
         self.patches: dict[tuple[type, str], Patch] = {}
         self.presentation: ContextVar[Presentation | None] = ContextVar(
             "gsvi_presentation", default=None
@@ -115,6 +117,7 @@ class OutgoingTts:
             return
         self.bind_respond_stage()
         self.bind_context()
+        self.native_origin.install()
         for platform in self.context.platform_manager.platform_insts:
             self.bind_platform(platform)
         pending = list(AstrMessageEvent.__subclasses__())
@@ -124,6 +127,7 @@ class OutgoingTts:
             pending.extend(cls.__subclasses__())
 
     def uninstall(self) -> None:
+        self.native_origin.uninstall()
         for patch in reversed(list(self.patches.values())):
             if getattr(patch.owner, patch.name) is patch.installed:
                 if patch.local:
@@ -400,6 +404,8 @@ class OutgoingTts:
                 with origin_scope(None):
                     return await original(event, generator, use_fallback)
             source = event_origin(event)
+            if source is None:
+                source = self.native_origin.stream_source(event)
             if source is None:
                 self.trace("stream", event.unified_msg_origin, "unknown_origin")
                 return await original(event, generator, use_fallback)

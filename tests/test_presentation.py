@@ -12,6 +12,7 @@ import secrets
 import sys
 import tempfile
 import unittest
+from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -112,6 +113,7 @@ class Event:
         self.unified_msg_origin = str(self.session)
         self._has_send_oper = False
         self.child = None
+        self.trace = SimpleNamespace(record=lambda *args, **kwargs: None)
 
     def get_result(self):
         return self.result
@@ -155,6 +157,11 @@ class PlatformEvent(Event):
             await asyncio.create_task(callback())
         await self.context.send_message(self.session, message)
         self._has_send_oper = True
+
+    async def send_streaming(self, generator, use_fallback=False):
+        async for chain in generator:
+            if chain.chain and chain.type is None:
+                await self.send(chain)
 
 
 class Platform:
@@ -249,6 +256,10 @@ def framework_respond_stage():
         "logger": LOGGER,
         "call_event_hook": call_event_hook,
         "EventType": SimpleNamespace(OnAfterMessageSentEvent=1),
+        "streaming_response_event": ContextVar(
+            "test_streaming_response_event", default=None
+        ),
+        "bounded_text": lambda text, budget: text,
     }
     tree.body = ast.parse("from __future__ import annotations").body + [node]
     exec(compile(ast.fix_missing_locations(tree), str(path), "exec"), namespace)
@@ -369,6 +380,7 @@ class PresentationTests(unittest.IsolatedAsyncioTestCase):
 
     async def respond(self, event):
         stage = Stage()
+        stage.config = {}
         stage.platform_settings = {}
         stage.enable_seg = True
         stage.only_llm_result = True

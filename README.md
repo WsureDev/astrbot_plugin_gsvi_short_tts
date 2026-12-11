@@ -4,7 +4,9 @@
 
 ## 安装与设置
 
-在 AstrBot 插件页面通过仓库地址 `https://github.com/WsureDev/astrbot_plugin_gsvi_short_tts` 安装，也可以上传 ZIP，或将本目录放入 `AstrBot/data/plugins/astrbot_plugin_gsvi_short_tts/` 并重载。支持 AstrBot `>=4.28`，复用其 aiohttp、Pydantic 等已有依赖。v1.4.4 在 4.30.4 保留原生 MessageCompleted 和消息 ID，继续整段处理最终回复；通过实际 AgentTurn.emit 验证，同时保留旧版输出通道。
+在 AstrBot 插件页面通过仓库地址 `https://github.com/WsureDev/astrbot_plugin_gsvi_short_tts` 安装，也可以上传 ZIP，或将本目录放入 `AstrBot/data/plugins/astrbot_plugin_gsvi_short_tts/` 并重载。支持 AstrBot `>=4.28`，复用其 aiohttp、Pydantic 等已有依赖。v1.4.5 适配 4.30.4 分开的生成与发送任务：由原生消息呈现器绑定实际发送来源，流式首帧前验证生成器和所属事件；保留原生 MessageCompleted 和消息 ID，并继续兼容旧版发送通道。
+
+原生来源绑定只作用于框架的模型回复：渠道开关、字数、概率、混合消息及 Live Mode 规则照常生效，插件通知不因复用同一事件而转成语音。加载成功时日志显示「原生回复发送来源已绑定」。
 
 在插件配置中填写 AstrBot 能访问的 GSVI 服务地址，并设置全局初始化预设。默认预设为“花火、100 字、100%”，但所有新渠道仍为关闭状态。
 

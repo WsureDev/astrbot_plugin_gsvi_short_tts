@@ -25,3 +25,6 @@ jobs:
       - run: python -m unittest discover -s tests -p test_native_output.py -v
         env:
           ASTRBOT_SOURCE: .test-astrbot
+      - run: python -m unittest discover -s tests -p test_native_delivery.py -v
+        env:
+          ASTRBOT_SOURCE: .test-astrbot
