@@ -59,6 +59,7 @@ class FinalReplyGate:
                 self.requests[runner] = runner.req
             terminal_chain = None
             terminal_message = None
+            native_protocol = callable(getattr(runner, "_native_step", None))
             async with aclosing(original(runner)) as responses:
                 while True:
                     try:
@@ -68,6 +69,8 @@ class FinalReplyGate:
                             response = await anext(responses)
                     except StopAsyncIteration:
                         break
+                    if not isinstance(response, AgentResponse):
+                        native_protocol = True
                     if enabled and response.type == "message.completed":
                         if response.status == "cancelled":
                             continue
@@ -114,7 +117,8 @@ class FinalReplyGate:
 
                     chain = chain_from_content(
                         tuple(
-                            part for part in terminal_message.content
+                            part
+                            for part in terminal_message.content
                             if not isinstance(part, ReasoningOutput)
                         )
                     )
@@ -128,6 +132,18 @@ class FinalReplyGate:
                 return
             chain = chain.derive(chain=list(chain.chain))
             event.set_extra("_llm_reasoning_content", None)
+            if native_protocol:
+                from astrbot.core.agent.events import MessageCompleted
+                from astrbot.core.agent_output_content import content_from_chain
+
+                content = content_from_chain(chain)
+                if terminal_message is not None:
+                    yield terminal_message.model_copy(update={"content": content})
+                else:
+                    yield MessageCompleted(
+                        message_id=runner._message_id, content=content
+                    )
+                return
             yield AgentResponse(type="llm_result", data=AgentResponseData(chain=chain))
             if runner.streaming:
                 yield AgentResponse(
